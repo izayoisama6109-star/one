@@ -1,0 +1,60 @@
+name: Build Android APK
+
+# 每次 android/ 有變更就在雲端編譯 APK，並發布到 GitHub Release「latest-apk」，
+# 手機可以直接用瀏覽器下載安裝。也可以在 Actions 頁面手動執行。
+on:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # 固定同一把 debug 簽章，之後的新版才能直接覆蓋安裝（不用先解除安裝）
+      - name: Restore debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: one-bridge-debug-keystore
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/OneBridge.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneBridge-apk
+          path: out/OneBridge.apk
+
+      - name: Publish to release "latest-apk"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest-apk --cleanup-tag -y || true
+          gh release create latest-apk out/OneBridge.apk \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "One Bridge APK（最新版）" \
+            --notes "分支 ${GITHUB_REF_NAME}，commit ${GITHUB_SHA::7}。用手機瀏覽器下載 OneBridge.apk 即可安裝。"
