@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">One Bridge</string>
+    <string name="accessibility_label">One Bridge（Claude 手機控制）</string>
+    <string name="accessibility_description">讓 Claude 透過 MCP 取得螢幕截圖、讀取畫面元素，並代你點擊、滑動與輸入文字。啟用期間畫面右上角會顯示「Claude 連線中」標示，可隨時點擊暫停。只有持有連線金鑰的 Claude 用戶端可以操作；銀行等敏感 App 可加入封鎖清單。</string>
+</resources>
